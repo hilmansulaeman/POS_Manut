@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: manut-postgres
+    environment:
+      POSTGRES_DB: manut_db
+      POSTGRES_USER: manut_user
+      POSTGRES_PASSWORD: manut_pass
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - manut-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U manut_user -d manut_db" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache (Optional)
+  redis:
+    image: redis:7-alpine
+    container_name: manut-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - manut-network
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Next.js Web Application
+  web:
+    build:
+      context: ../manut-web
+      dockerfile: ../docker/Dockerfile.web
+    container_name: manut-web
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgresql://manut_user:manut_pass@postgres:5432/manut_db?schema=public
+      - REDIS_URL=redis://redis:6379
+      - NEXTAUTH_URL=http://localhost:3000
+      - NEXTAUTH_SECRET=your-secret-key-change-this
+      - NODE_ENV=development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./manut-web:/app
+      - /app/node_modules
+      - /app/.next
+    networks:
+      - manut-network
+    command: npm run dev
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  manut-network:
+    driver: bridge

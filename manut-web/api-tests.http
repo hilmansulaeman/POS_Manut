@@ -1,0 +1,370 @@
+### ========================================
+### POS MANUT - API TESTING
+### ========================================
+### Gunakan VS Code Extension: REST Client
+### atau Thunder Client untuk menjalankan
+### ========================================
+
+@baseUrl = http://localhost:3000
+@contentType = application/json
+
+### ========================================
+### 1. AUTHENTICATION
+### ========================================
+
+### 1.1 Staff Login (Admin)
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "admin@manut.com",
+  "password": "admin123"
+}
+
+### 1.2 Staff Login (Kasir)
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "kasir@manut.com",
+  "password": "kasir123"
+}
+
+### 1.3 Register Customer (Mobile App)
+POST {{baseUrl}}/api/auth/register-customer
+Content-Type: {{contentType}}
+
+{
+  "phone": "081234567890",
+  "name": "Customer Test",
+  "email": "customer@test.com",
+  "password": "customer123"
+}
+
+### 1.4 Customer Login (Passwordless - Phone Only)
+POST {{baseUrl}}/api/auth/login-customer
+Content-Type: {{contentType}}
+
+{
+  "phone": "081234567890"
+}
+
+### 1.5 Check Session
+GET {{baseUrl}}/api/auth/session
+
+### 1.6 Logout
+POST {{baseUrl}}/api/auth/logout
+
+
+### ========================================
+### 2. PRODUCTS
+### ========================================
+
+### 2.1 Get All Products (Public - No Auth)
+GET {{baseUrl}}/api/products
+
+### 2.2 Get Products with Search
+GET {{baseUrl}}/api/products?search=kopi
+
+### 2.3 Get Products with Pagination
+GET {{baseUrl}}/api/products?page=1&limit=10
+
+### 2.4 Get Product by ID
+GET {{baseUrl}}/api/products/1
+
+### 2.5 Create Product (Requires Auth)
+POST {{baseUrl}}/api/products
+Content-Type: {{contentType}}
+
+{
+  "sku": "PRD-001",
+  "name": "Kopi Susu",
+  "description": "Kopi susu premium",
+  "price": 25000,
+  "categoryId": 1,
+  "imageUrl": "https://example.com/kopi.jpg"
+}
+
+### 2.6 Update Product
+PUT {{baseUrl}}/api/products/1
+Content-Type: {{contentType}}
+
+{
+  "name": "Kopi Susu Premium",
+  "price": 30000
+}
+
+### 2.7 Delete Product
+DELETE {{baseUrl}}/api/products/1
+
+
+### ========================================
+### 3. CATEGORIES
+### ========================================
+
+### 3.1 Get All Categories
+GET {{baseUrl}}/api/categories
+
+### 3.2 Get Category by ID (with Products)
+GET {{baseUrl}}/api/categories/1
+
+### 3.3 Create Category (Requires Auth)
+POST {{baseUrl}}/api/categories
+Content-Type: {{contentType}}
+
+{
+  "name": "Minuman",
+  "slug": "minuman"
+}
+
+### 3.4 Update Category
+PUT {{baseUrl}}/api/categories/1
+Content-Type: {{contentType}}
+
+{
+  "name": "Minuman Dingin"
+}
+
+### 3.5 Delete Category
+DELETE {{baseUrl}}/api/categories/1
+
+
+### ========================================
+### 4. INVENTORY
+### ========================================
+
+### 4.1 Get All Inventory (Requires Auth)
+GET {{baseUrl}}/api/inventory
+
+### 4.2 Get Inventory by Store
+GET {{baseUrl}}/api/inventory?storeId=1
+
+### 4.3 Stock Adjustment - Add Stock
+PATCH {{baseUrl}}/api/inventory/adjustment
+Content-Type: {{contentType}}
+
+{
+  "productId": 1,
+  "storeId": 1,
+  "quantity": 50,
+  "type": "PURCHASE",
+  "notes": "Pembelian stok baru"
+}
+
+### 4.4 Stock Adjustment - Reduce Stock
+PATCH {{baseUrl}}/api/inventory/adjustment
+Content-Type: {{contentType}}
+
+{
+  "productId": 1,
+  "storeId": 1,
+  "quantity": -5,
+  "type": "DAMAGE",
+  "notes": "Barang rusak"
+}
+
+### 4.5 Get Inventory Logs (Audit Trail)
+GET {{baseUrl}}/api/inventory/logs
+
+### 4.6 Get Low Stock Alerts
+GET {{baseUrl}}/api/inventory/low-stock
+
+
+### ========================================
+### 5. CUSTOMERS
+### ========================================
+
+### 5.1 Get All Customers (Requires Auth)
+GET {{baseUrl}}/api/customers
+
+### 5.2 Create Customer
+POST {{baseUrl}}/api/customers
+Content-Type: {{contentType}}
+
+{
+  "phone": "081298765432",
+  "name": "Budi Santoso",
+  "email": "budi@example.com"
+}
+
+### 5.3 Update Customer
+PUT {{baseUrl}}/api/customers/1
+Content-Type: {{contentType}}
+
+{
+  "name": "Budi Santoso Updated",
+  "email": "budi.new@example.com"
+}
+
+### 5.4 Get Customer Purchase History
+GET {{baseUrl}}/api/customers/1/history
+
+### 5.5 Get Customer Loyalty Points
+GET {{baseUrl}}/api/customers/1/points
+
+
+### ========================================
+### 6. TRANSACTIONS (POS)
+### ========================================
+
+### 6.1 Get All Transactions (Requires Auth)
+GET {{baseUrl}}/api/transactions
+
+### 6.2 Get Transactions with Filter
+GET {{baseUrl}}/api/transactions?status=COMPLETED&startDate=2024-01-01
+
+### 6.3 Create Transaction (Cart Checkout)
+POST {{baseUrl}}/api/transactions
+Content-Type: {{contentType}}
+
+{
+  "customerId": 1,
+  "storeId": 1,
+  "items": [
+    {
+      "productId": 1,
+      "quantity": 2,
+      "price": 25000
+    },
+    {
+      "productId": 2,
+      "quantity": 1,
+      "price": 15000
+    }
+  ],
+  "discount": 5000,
+  "tax": 3500
+}
+
+### 6.4 Get Transaction Detail (Receipt)
+GET {{baseUrl}}/api/transactions/1
+
+### 6.5 Process Payment
+POST {{baseUrl}}/api/transactions/1/pay
+Content-Type: {{contentType}}
+
+{
+  "method": "CASH",
+  "amount": 65000
+}
+
+### 6.6 Void Transaction (Cancel)
+POST {{baseUrl}}/api/transactions/1/void
+Content-Type: {{contentType}}
+
+{
+  "reason": "Customer changed mind"
+}
+
+
+### ========================================
+### 7. PAYMENT METHODS
+### ========================================
+
+### 7.1 Get Available Payment Methods
+GET {{baseUrl}}/api/payment-methods
+
+
+### ========================================
+### 8. SHIFTS (Cashier)
+### ========================================
+
+### 8.1 Check Shift Status
+GET {{baseUrl}}/api/shifts/status
+
+### 8.2 Open Shift
+POST {{baseUrl}}/api/shifts/open
+Content-Type: {{contentType}}
+
+{
+  "initialCash": 500000,
+  "notes": "Shift pagi"
+}
+
+### 8.3 Get Shift Summary (Current)
+GET {{baseUrl}}/api/shifts/summary
+
+### 8.4 Close Shift
+POST {{baseUrl}}/api/shifts/close
+Content-Type: {{contentType}}
+
+{
+  "finalCash": 2500000,
+  "notes": "Shift selesai, semua transaksi lancar"
+}
+
+
+### ========================================
+### 9. REPORTS & ANALYTICS
+### ========================================
+
+### 9.1 Sales Summary - Daily
+GET {{baseUrl}}/api/reports/sales-summary?period=daily
+
+### 9.2 Sales Summary - Monthly with Date Range
+GET {{baseUrl}}/api/reports/sales-summary?period=monthly&startDate=2024-01-01&endDate=2024-12-31
+
+### 9.3 Top Selling Products
+GET {{baseUrl}}/api/reports/top-products?limit=10
+
+### 9.4 Payment Method Distribution
+GET {{baseUrl}}/api/reports/payment-distribution
+
+### 9.5 Profit & Loss Report
+GET {{baseUrl}}/api/reports/profit-loss
+
+
+### ========================================
+### 10. SETTINGS
+### ========================================
+
+### 10.1 Get Store Settings
+GET {{baseUrl}}/api/settings/store
+
+### 10.2 Update Store Settings
+PUT {{baseUrl}}/api/settings/store
+Content-Type: {{contentType}}
+
+{
+  "name": "Toko Manut Pusat",
+  "address": "Jl. Raya No. 123, Jakarta",
+  "phone": "021-12345678"
+}
+
+
+### ========================================
+### 11. USERS (Staff Management)
+### ========================================
+
+### 11.1 Get All Staff
+GET {{baseUrl}}/api/users
+
+### 11.2 Get Staff by Role
+GET {{baseUrl}}/api/users?role=CASHIER
+
+
+### ========================================
+### TEST SCENARIOS
+### ========================================
+
+### SCENARIO 1: Complete POS Flow (Start to Finish)
+### 1. Login as Kasir
+### 2. Open Shift
+### 3. Create Transaction
+### 4. Process Payment
+### 5. Get Receipt
+### 6. Close Shift
+
+### SCENARIO 2: Customer Journey
+### 1. Register Customer
+### 2. Browse Products
+### 3. Make Purchase
+### 4. Check Loyalty Points
+### 5. View Purchase History
+
+### SCENARIO 3: Inventory Management
+### 1. Check Current Stock
+### 2. Add Stock (Purchase)
+### 3. Stock Adjustment (Damage)
+### 4. View Low Stock Alerts
+### 5. Check Audit Logs

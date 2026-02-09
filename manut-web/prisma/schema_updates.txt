@@ -1,0 +1,15 @@
+// Add to PurchaseOrder model
+  paymentStatus PaymentStatus @default(UNPAID)
+  paidAmount    Decimal       @default(0) @db.Decimal(10, 2)
+  expenses      Expense[]
+
+// Add to Expense model
+  purchaseOrderId Int?
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id])
+
+// Add to Enums
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}

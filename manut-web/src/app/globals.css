@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 
+   GUARD FOR INPUTS
+   Ensures form elements are always readable regardless of theme 
+*/
+input,
+textarea,
+select {
+  color: #111827 !important;
+  /* Always use dark text for inputs on light background */
+  background-color: #ffffff !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: rgba(17, 24, 39, 0.45) !important;
+}
+
+/* Autofill fixes */
+input:-webkit-autofill,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: #111827 !important;
+  transition: background-color 5000s ease-in-out 0s !important;
+}
+
+/* Restore explicit white text colors for utility classes */
+.text-white {
+  color: #ffffff !important;
+}
+
+.text-white * {
+  color: inherit;
+  /* Allow children of text-white to inherit unless they have their own class */
+}
+
+/* 
+   The previous rules that forced '#111827 !important' on all elements 
+   inside .bg-white have been removed to restore font color hierarchy 
+   (grays, blues, etc.) 
+*/

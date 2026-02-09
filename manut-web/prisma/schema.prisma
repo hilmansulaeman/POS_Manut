@@ -1,0 +1,580 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User & Authentication
+model User {
+  id        Int       @id @default(autoincrement())
+  email     String    @unique
+  password  String
+  name      String
+  role      String    @default("STAFF") // was UserRole
+  storeId   Int?      @map("store_id")
+  store     Store?    @relation(fields: [storeId], references: [id])
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  
+  transactions Transaction[]
+  auditLogs    AuditLog[]
+  shifts       Shift[]
+  refundsProcessed Refund[]
+  createdStockMovements StockMovement[]
+  createdPurchaseOrders PurchaseOrder[]
+  expenses              Expense[]
+
+  @@index([email])
+  @@index([storeId])
+  @@map("user")
+}
+
+// Store/Branch
+model Store {
+  id        Int      @id @default(autoincrement())
+  name      String
+  address   String?
+  phone     String?
+  logoUrl   String?  @map("logo_url")
+  receiptHeader String? @map("receipt_header")
+  receiptFooter String? @map("receipt_footer")
+  taxRate     Decimal  @default(0) @db.Decimal(5, 2) @map("tax_rate")
+  taxEnabled  Boolean  @default(false) @map("tax_enabled")
+  currencySymbol String? @default("Rp") @map("currency_symbol")
+  currencyCode   String? @default("IDR") @map("currency_code")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  
+  users        User[]
+  inventory    Inventory[]
+  transactions Transaction[]
+  shifts       Shift[]
+  products     Product[]
+  categories   Category[]
+  stockMovements StockMovement[]
+  expenses       Expense[]
+  promotions     Promotion[]
+  suppliers      Supplier[]
+  purchaseOrders PurchaseOrder[]
+  tables         Table[]
+
+  @@map("store")
+}
+
+// Product & Category
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  
+  storeId   Int      @map("store_id")
+  store     Store    @relation(fields: [storeId], references: [id])
+  products  Product[]
+
+  @@index([slug])
+  @@map("category")
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  sku         String   @unique
+  name        String
+  description String?  @db.Text
+  price       Decimal  @db.Decimal(10, 2)
+  costPrice   Decimal  @default(0) @db.Decimal(10, 2) @map("cost_price")
+  
+  storeId     Int      @map("store_id")
+  store       Store    @relation(fields: [storeId], references: [id])
+  categoryId  Int      @map("category_id")
+  category    Category @relation(fields: [categoryId], references: [id])
+  imageUrl    String?  @map("image_url")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  
+  inventory        Inventory[]
+  transactionItems TransactionItem[]
+  refundItems      RefundItem[]
+  stockMovements   StockMovement[]
+  purchaseOrderItems PurchaseOrderItem[]
+  promotions       Promotion[] @relation("ProductPromotions")
+  modifierGroups   ModifierGroup[]
+
+  @@index([sku])
+  @@index([categoryId])
+  @@index([isActive])
+  @@map("product")
+}
+
+model ModifierGroup {
+  id        Int       @id @default(autoincrement())
+  productId Int       @map("product_id")
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String
+  minSelect Int       @default(0) @map("min_select")
+  maxSelect Int       @default(1) @map("max_select")
+  options   ModifierOption[]
+
+  @@index([productId])
+  @@map("modifier_group")
+}
+
+model ModifierOption {
+  id              Int           @id @default(autoincrement())
+  modifierGroupId Int           @map("modifier_group_id")
+  group           ModifierGroup @relation(fields: [modifierGroupId], references: [id], onDelete: Cascade)
+  name            String
+  price           Decimal       @default(0) @db.Decimal(10, 2)
+
+  @@index([modifierGroupId])
+  @@map("modifier_option")
+}
+
+// Inventory Management
+model Inventory {
+  id        Int      @id @default(autoincrement())
+  productId Int      @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id])
+  storeId   Int      @map("store_id")
+  store     Store    @relation(fields: [storeId], references: [id])
+  quantity  Int      @default(0)
+  minStock  Int      @default(10) @map("min_stock")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  
+  @@unique([productId, storeId])
+  @@index([productId])
+  @@index([storeId])
+  @@map("inventory")
+}
+
+// Customer
+model Customer {
+  id        Int      @id @default(autoincrement())
+  phone     String   @unique
+  email     String?
+  password  String? // Nullable for customers created by admin without password
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  
+  transactions  Transaction[]
+  loyaltyPoints LoyaltyPoints?
+  loyaltyLogs   LoyaltyLog[]
+  addresses     CustomerAddress[]
+  sessions      CustomerSession[]
+  isBlocked     Boolean           @default(false) @map("is_blocked")
+
+  @@index([phone])
+  @@index([email])
+  @@map("customer")
+}
+
+model CustomerSession {
+  id           Int      @id @default(autoincrement())
+  customerId   Int      @map("customer_id")
+  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  token        String   @unique
+  deviceInfo   String?  @map("device_info")
+  ipAddress    String?  @map("ip_address")
+  lastActiveAt DateTime @default(now()) @map("last_active_at")
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([customerId])
+  @@index([token])
+  @@map("customer_session")
+}
+
+model CustomerAddress {
+  id          Int      @id @default(autoincrement())
+  customerId  Int      @map("customer_id")
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  label       String   // e.g. "Home", "Office"
+  fullAddress String   @db.Text @map("full_address")
+  receiverName String  @map("receiver_name")
+  phoneNumber String   @map("phone_number")
+  note        String?
+  isPrimary   Boolean  @default(false) @map("is_primary")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([customerId])
+  @@map("customer_address")
+}
+
+model LoyaltyLog {
+  id            Int         @id @default(autoincrement())
+  customerId    Int         @map("customer_id")
+  customer      Customer    @relation(fields: [customerId], references: [id])
+  delta         Int         // Positif untuk dapat, Negatif untuk tukar
+  reason        String      // "PURCHASE", "REDEMPTION", "REFUND", "ADJUSTMENT"
+  transactionId Int?        @map("transaction_id")
+  transaction   Transaction? @relation("TransactionLoyaltyLog", fields: [transactionId], references: [id])
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  @@index([customerId])
+  @@index([createdAt])
+  @@map("loyalty_log")
+}
+
+model LoyaltyPoints {
+  id         Int      @id @default(autoincrement())
+  customerId Int      @unique @map("customer_id")
+  customer   Customer @relation(fields: [customerId], references: [id])
+  points     Int      @default(0)
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("loyalty_points")
+}
+
+// Transaction
+model Transaction {
+  id            Int               @id @default(autoincrement())
+  transactionNo String            @unique @map("transaction_no")
+  customerId    Int?              @map("customer_id")
+  customer      Customer?         @relation(fields: [customerId], references: [id])
+  cashierId     Int               @map("cashier_id")
+  cashier       User              @relation(fields: [cashierId], references: [id])
+  storeId       Int               @map("store_id")
+  store         Store             @relation(fields: [storeId], references: [id])
+  subtotal      Decimal           @db.Decimal(10, 2)
+  discount      Decimal           @default(0) @db.Decimal(10, 2)
+  tax           Decimal           @default(0) @db.Decimal(10, 2)
+  total         Decimal           @db.Decimal(10, 2)
+  pointsRedeemed Int              @default(0) @map("points_redeemed")
+  pointsValue   Decimal           @default(0) @db.Decimal(10, 2) @map("points_value")
+  promoDiscount  Decimal           @default(0) @db.Decimal(10, 2) @map("promo_discount")
+  promotionId    Int?              @map("promotion_id")
+  promotion      Promotion?        @relation(fields: [promotionId], references: [id])
+  status        String            @default("COMPLETED") // was TransactionStatus
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+  
+  items   TransactionItem[]
+  payment Payment?
+
+  shiftId Int?     @map("shift_id")
+  shift   Shift? @relation(fields: [shiftId], references: [id])
+  refunds Refund[]
+
+  loyaltyLogs LoyaltyLog[] @relation("TransactionLoyaltyLog")
+
+  tableId     Int?   @map("table_id")
+  table       Table?      @relation(fields: [tableId], references: [id])
+  
+  // Missing fields from DB pull but present in clean schema or vice versa?
+  // Clean schema had note String? but DB pull showed note String?
+  // Let's add it if needed. DB pull Step 24 line 854: note String?
+  note        String?
+
+  paymentMethod String? @map("payment_method") // was not in clean schema but found in DB pull
+  paymentStatus String? @map("payment_status") // was not in clean schema but found in DB pull
+
+  @@index([transactionNo])
+  @@index([customerId])
+  @@index([cashierId])
+  @@index([storeId])
+  @@index([createdAt])
+  @@map("transaction")
+}
+
+model TransactionItem {
+  id            Int         @id @default(autoincrement())
+  transactionId Int         @map("transaction_id")
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  productId     Int         @map("product_id")
+  product       Product     @relation(fields: [productId], references: [id])
+  quantity      Int
+  price         Decimal     @db.Decimal(10, 2)
+  subtotal      Decimal     @db.Decimal(10, 2)
+  costPrice     Decimal     @default(0) @db.Decimal(10, 2) @map("cost_price")
+  modifiers     String?     // DB is string (json string?) or JSON? DB pull said "String?" at line 872
+  // Original schema was Json?. If DB is string, we should use String.
+  // Using String?
+
+  @@index([transactionId])
+  @@index([productId])
+  @@map("transaction_item")
+}
+
+// Payment
+model Payment {
+  id            Int           @id @default(autoincrement())
+  transactionId Int           @unique @map("transaction_id")
+  transaction   Transaction   @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  method        String        // was PaymentMethod
+  amount        Decimal       @db.Decimal(10, 2)
+  status        String        @default("PENDING") // was PaymentStatus
+  metadata      String?       // DB pull line 627 says String?
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  @@index([transactionId])
+  @@map("payment")
+}
+
+// Audit Log
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  Int      @map("entity_id")
+  metadata  String?  // DB pull said String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([entity])
+  @@index([createdAt])
+  @@map("audit_log")
+}
+
+// Shift Management
+model Shift {
+  id          Int       @id @default(autoincrement())
+  storeId     Int       @map("store_id")
+  store       Store     @relation(fields: [storeId], references: [id])
+  cashierId   Int       @map("cashier_id")
+  cashier     User      @relation(fields: [cashierId], references: [id])
+  startTime   DateTime  @default(now()) @map("start_time")
+  endTime     DateTime? @map("end_time")
+  initialCash Decimal   @db.Decimal(10, 2) @map("initial_cash")
+  finalCash   Decimal?  @db.Decimal(10, 2) @map("final_cash")
+  expectedCash Decimal? @db.Decimal(10, 2) @map("expected_cash")
+  difference  Decimal?  @db.Decimal(10, 2)
+  notes       String?   @db.Text
+  status      String    @default("OPEN") // was ShiftStatus
+  
+  transactions Transaction[]
+
+  @@index([storeId])
+  @@index([cashierId])
+  @@index([startTime])
+  @@index([status])
+  @@map("shift")
+}
+
+model Table {
+  id        Int         @id @default(autoincrement())
+  storeId   Int         @map("store_id")
+  store     Store       @relation(fields: [storeId], references: [id])
+  name      String
+  capacity  Int         @default(2)
+  status    String      @default("AVAILABLE") // was TableStatus
+  location  String?
+  
+  transactions Transaction[]
+  
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([storeId])
+  @@map("table")
+}
+
+// Refund System
+model Refund {
+  id            Int          @id @default(autoincrement())
+  transactionId Int          @map("transaction_id")
+  transaction   Transaction  @relation(fields: [transactionId], references: [id])
+  totalAmount   Decimal      @db.Decimal(10, 2) @map("total_amount")
+  reason        String?
+  createdBy     Int          @map("created_by")
+  createdByUser User         @relation(fields: [createdBy], references: [id])
+  createdAt     DateTime     @default(now()) @map("created_at")
+  
+  items         RefundItem[]
+
+  @@index([transactionId])
+  @@index([createdAt])
+  @@map("refund")
+}
+
+model RefundItem {
+  id        Int      @id @default(autoincrement())
+  refundId  Int      @map("refund_id")
+  refund    Refund   @relation(fields: [refundId], references: [id], onDelete: Cascade)
+  productId Int      @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  amount    Decimal  @db.Decimal(10, 2)
+
+  @@index([refundId])
+  @@index([productId])
+  @@map("refund_item")
+}
+
+// Stock Audit Trail
+model StockMovement {
+  id            Int      @id @default(autoincrement())
+  storeId       Int      @map("store_id")
+  store         Store    @relation(fields: [storeId], references: [id])
+  productId     Int      @map("product_id")
+  product       Product  @relation(fields: [productId], references: [id])
+  type          String   // was StockMovementType
+  quantity      Int      // Change amount (+ or -)
+  balanceAfter  Int      @map("balance_after") // Snapshot after change
+  reference     String?  // Reference ID (Transaction No, etc)
+  notes         String?
+  supplierId    Int?     @map("supplier_id")
+  supplier      Supplier? @relation(fields: [supplierId], references: [id])
+  createdAt     DateTime @default(now()) @map("created_at")
+  
+  createdBy     Int?     @map("created_by")
+  createdByUser User?    @relation(fields: [createdBy], references: [id])
+
+  @@index([storeId])
+  @@index([productId])
+  @@index([createdAt])
+  @@map("stock_movement")
+}
+
+// Expense Management
+model Expense {
+  id          Int      @id @default(autoincrement())
+  storeId     Int      @map("store_id")
+  store       Store    @relation(fields: [storeId], references: [id])
+  userId      Int      @map("user_id")
+  user        User     @relation(fields: [userId], references: [id])
+  
+  category    String   // was ExpenseCategory
+  amount      Decimal  @db.Decimal(10, 2)
+  notes       String?
+  receiptUrl  String?  @map("receipt_url")
+  
+  purchaseOrderId Int? @map("purchase_order_id")
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id])
+  
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([storeId])
+  @@index([date])
+  @@map("expense")
+}
+
+// Promotion System
+model Promotion {
+  id            Int           @id @default(autoincrement())
+  name          String
+  code          String?       @unique // Untuk voucher (misal: "PROMO10")
+  type          String        // was PromotionType
+  description   String?       @db.Text
+  
+  // Aturan Aktivasi
+  minPurchase   Decimal?      @db.Decimal(10, 2) @map("min_purchase")
+  startDate     DateTime      @map("start_date")
+  endDate       DateTime      @map("end_date")
+  isActive      Boolean       @default(true) @map("is_active")
+  
+  // Nilai Diskon
+  discountValue Decimal       @db.Decimal(10, 2) @map("discount_value")
+  discountType  String        @default("FIXED") @map("discount_type") // was DiscountType
+  maxDiscount   Decimal?      @db.Decimal(10, 2) @map("max_discount") // Cap maksimal untuk diskon %
+  
+  // Aturan BOGO (Buy X Get Y)
+  buyQuantity   Int?          @map("buy_quantity")
+  getQuantity   Int?          @map("get_quantity")
+  
+  // Relasi
+  storeId       Int           @map("store_id")
+  store         Store         @relation(fields: [storeId], references: [id])
+  products      Product[]     @relation("ProductPromotions")
+  transactions  Transaction[]
+  
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  @@index([code])
+  @@index([storeId])
+  @@index([isActive])
+  @@index([startDate, endDate])
+  @@map("promotion")
+}
+
+// Supplier Management
+model Supplier {
+  id          Int      @id @default(autoincrement())
+  name        String
+  contactName String?  @map("contact_name")
+  email       String?
+  phone       String?
+  address     String?  @db.Text
+  isActive    Boolean  @default(true) @map("is_active")
+  
+  storeId     Int      @map("store_id")
+  store       Store    @relation(fields: [storeId], references: [id])
+  
+  stockMovements StockMovement[]
+  purchaseOrders PurchaseOrder[]
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([storeId])
+  @@index([isActive])
+  @@map("supplier")
+}
+
+// Purchase Order System
+model PurchaseOrder {
+  id              Int       @id @default(autoincrement())
+  poNumber        String    @unique @map("po_number")
+  storeId         Int       @map("store_id")
+  store           Store     @relation(fields: [storeId], references: [id])
+  supplierId      Int       @map("supplier_id")
+  supplier        Supplier  @relation(fields: [supplierId], references: [id])
+  
+  status          String    @default("DRAFT") // was POStatus
+  totalAmount     Decimal   @db.Decimal(10, 2) @map("total_amount")
+  notes           String?   @db.Text
+  
+  orderDate       DateTime  @default(now()) @map("order_date")
+  expectedDate    DateTime? @map("expected_date")
+  receivedDate    DateTime? @map("received_date")
+  
+  paymentStatus   String    @default("UNPAID") @map("payment_status") // was PaymentStatus
+  paidAmount      Decimal   @default(0) @db.Decimal(10, 2) @map("paid_amount")
+  expenses        Expense[]
+  
+  items           PurchaseOrderItem[]
+  
+  createdBy       Int       @map("created_by")
+  createdByUser   User      @relation(fields: [createdBy], references: [id])
+  
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([storeId])
+  @@index([supplierId])
+  @@index([status])
+  @@index([poNumber])
+  @@map("purchase_order")
+}
+
+model PurchaseOrderItem {
+  id              Int           @id @default(autoincrement())
+  purchaseOrderId Int           @map("purchase_order_id")
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  
+  productId       Int           @map("product_id")
+  product         Product       @relation(fields: [productId], references: [id])
+  
+  quantity        Int
+  unitCost        Decimal       @db.Decimal(10, 2) @map("unit_cost")
+  subtotal        Decimal       @db.Decimal(10, 2)
+  
+  receivedQty     Int           @default(0) @map("received_qty")
+
+  @@index([purchaseOrderId])
+  @@index([productId])
+  @@map("purchase_order_item")
+}

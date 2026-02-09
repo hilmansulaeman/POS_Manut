@@ -1,0 +1,72 @@
+
+> manut-web@0.1.0 dev
+> next dev
+
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+   ▲ Next.js 16.0.10 (Turbopack)
+   - Local:         http://localhost:3000
+   - Network:       http://172.16.171.119:3000
+   - Environments: .env.local, .env
+
+ ✓ Starting...
+ ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+ ✓ Ready in 1502ms
+ GET / 307 in 2.6s (compile: 2.5s, render: 94ms)
+ GET / 307 in 26ms (compile: 2ms, render: 24ms)
+ GET /login 200 in 729ms (compile: 656ms, render: 72ms)
+ GET /dashboard 200 in 1817ms (compile: 1786ms, render: 30ms)
+ GET /categories 200 in 1533ms (compile: 1495ms, render: 37ms)
+ GET /products 200 in 309ms (compile: 296ms, render: 13ms)
+ GET /products 200 in 134ms (compile: 8ms, render: 126ms)
+ GET /categories 200 in 29ms (compile: 5ms, render: 24ms)
+ GET /categories 200 in 72ms (compile: 5ms, render: 67ms)
+ GET /products 200 in 27ms (compile: 4ms, render: 23ms)
+ GET /categories 200 in 43ms (compile: 17ms, render: 26ms)
+ ✓ Compiled in 336ms
+ GET /categories 200 in 227ms (compile: 99ms, render: 127ms)
+ ✓ Compiled in 252ms
+ ✓ Compiled in 74ms
+ GET /categories 200 in 136ms (compile: 66ms, render: 70ms)
+ GET /products 200 in 94ms (compile: 73ms, render: 21ms)
+ GET /products 200 in 109ms (compile: 6ms, render: 103ms)
+ GET /categories 200 in 27ms (compile: 7ms, render: 21ms)
+ GET /products 200 in 13ms (compile: 3ms, render: 10ms)
+ GET /products 200 in 125ms (compile: 61ms, render: 63ms)
+ GET /categories 200 in 21ms (compile: 6ms, render: 15ms)
+ GET /products 200 in 28ms (compile: 7ms, render: 21ms)
+ GET /categories 200 in 19ms (compile: 3ms, render: 16ms)
+ GET /products 200 in 20ms (compile: 3ms, render: 17ms)
+ GET /categories 200 in 26ms (compile: 5ms, render: 21ms)
+ GET /products 200 in 21ms (compile: 4ms, render: 17ms)
+ GET /categories 200 in 22ms (compile: 6ms, render: 16ms)
+ GET /products 200 in 26ms (compile: 5ms, render: 20ms)
+ GET /categories 200 in 27ms (compile: 6ms, render: 21ms)
+ GET /products 200 in 26ms (compile: 4ms, render: 23ms)
+ GET /categories 200 in 19ms (compile: 4ms, render: 14ms)
+ GET /products 200 in 27ms (compile: 6ms, render: 22ms)
+ GET /categories 200 in 38ms (compile: 12ms, render: 26ms)
+ GET /categories 200 in 89ms (compile: 15ms, render: 74ms)
+ GET /inventory 200 in 810ms (compile: 791ms, render: 18ms)
+ GET /transactions 200 in 361ms (compile: 349ms, render: 12ms)
+ GET /inventory 200 in 30ms (compile: 5ms, render: 25ms)
+ GET /pos 200 in 366ms (compile: 350ms, render: 16ms)
+ GET /products 200 in 86ms (compile: 53ms, render: 33ms)
+ GET /products 200 in 267ms (compile: 65ms, render: 202ms)
+ GET /pos 200 in 224ms (compile: 47ms, render: 177ms)
+ GET /pos 200 in 55ms (compile: 3ms, render: 52ms)
+ GET / 307 in 393ms (compile: 151ms, render: 241ms)
+ GET /login 200 in 216ms (compile: 181ms, render: 36ms)
+ ✓ Compiled in 1146ms
+ ✓ Compiled in 143ms
+ GET / 307 in 223ms (compile: 78ms, render: 146ms)
+ GET /login 200 in 53ms (compile: 7ms, render: 46ms)
+ GET /pos 200 in 658ms (compile: 475ms, render: 183ms)
+ GET /pos 200 in 131ms (compile: 49ms, render: 82ms)
+ GET / 307 in 187ms (compile: 92ms, render: 95ms)
+ GET /login 200 in 80ms (compile: 15ms, render: 66ms)
+ GET / 307 in 113ms (compile: 51ms, render: 62ms)
+ GET /login 200 in 43ms (compile: 4ms, render: 38ms)
+ GET / 307 in 129ms (compile: 74ms, render: 54ms)
+ GET /login 200 in 51ms (compile: 6ms, render: 44ms)
+ GET /pos 200 in 418ms (compile: 181ms, render: 237ms)
+ GET /pos 200 in 131ms (compile: 67ms, render: 64ms)
